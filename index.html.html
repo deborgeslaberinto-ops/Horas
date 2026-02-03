@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laberinto de Borges - Registro Horario</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #0a0a0f;
+            --secondary: #12121c;
+            --accent: #d4af37;
+            --accent-light: #f4d47e;
+            --accent-dark: #b8941f;
+            --text: #f0f0f0;
+            --text-muted: #8a8a9e;
+            --success: #48bb78;
+            --error: #f56565;
+            --warning: #ed8936;
+            --background: #050509;
+            --card-bg: rgba(18, 18, 28, 0.75);
+            --border: rgba(212, 175, 55, 0.25);
+            --shadow-color: rgba(0, 0, 0, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Fondo decorativo con patrón de laberinto */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(90deg, rgba(212, 175, 55, 0.02) 1px, transparent 1px),
+                linear-gradient(0deg, rgba(212, 175, 55, 0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Efecto de gradiente animado */
+        body::after {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(
+                ellipse at center,
+                rgba(212, 175, 55, 0.03) 0%,
+                transparent 50%
+            );
+            animation: rotate 30s linear infinite;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .logo {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            text-shadow: 
+                0 0 20px rgba(212, 175, 55, 0.4),
+                0 0 40px rgba(212, 175, 55, 0.2),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Dashboard Grid */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 968px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease-out;
+            animation-fill-mode: both;
+            box-shadow: 
+                0 8px 32px var(--shadow-color),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 
+                0 12px 48px rgba(212, 175, 55, 0.15),
+                0 0 60px rgba(212, 175, 55, 0.1),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            border-color: rgba(212, 175, 55, 0.4);
+        }
+
+        .card:nth-child(1) { animation-delay: 0.1s; }
+        .card:nth-child(2) { animation-delay: 0.2s; }
+        .card:nth-child(3) { animation-delay: 0.3s; }
+        .card:nth-child(4) { animation-delay: 0.4s; }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+        }
+
+        .card-title {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            color: var(--accent);
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text);
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            background: rgba(5, 5, 9, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'Montserrat', sans-serif;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 
+                0 0 0 3px rgba(212, 175, 55, 0.15),
+                inset 0 2px 4px rgba(0, 0, 0, 0.3);
+            background: rgba(5, 5, 9, 0.95);
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Montserrat', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(212, 175, 55, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent);
+            color: var(--primary);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Clock Section */
+        .clock-section {
+            text-align: center;
+            padding: 3rem 2rem;
+        }
+
+        .clock {
+            font-size: 4rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-weight: 700;
+            color: var(--accent);
+            text-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+            margin-bottom: 1rem;
+            letter-spacing: 3px;
+        }
+
+        .date {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        /* Status Indicator */
+        .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(15, 15, 30, 0.4);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .status-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            position: relative;
+            background: var(--text-muted);
+        }
+
+        .status-dot.active {
+            background: var(--success);
+            box-shadow: 0 0 20px rgba(72, 187, 120, 0.6);
+        }
+
+        .status-dot.active::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 2px solid var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.inactive {
+            background: var(--error);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0;
+                transform: scale(1.5);
+            }
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Alerts */
+        .alert-container {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            z-index: 1000;
+            max-width: 400px;
+        }
+
+        .alert {
+            padding: 1.2rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid;
+            animation: slideIn 0.3s ease-out;
+            opacity: 0;
+        }
+
+        .alert.show {
+            opacity: 1;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .alert-success {
+            background: rgba(72, 187, 120, 0.1);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .alert-error {
+            background: rgba(245, 101, 101, 0.1);
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* Info Box */
+        .info-box {
+            background: rgba(15, 15, 30, 0.4);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .info-box h3 {
+            color: var(--accent);
+            margin-bottom: 1rem;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+        }
+
+        .info-box ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .info-box li {
+            padding: 0.5rem 0;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.1);
+        }
+
+        .info-box li:last-child {
+            border-bottom: none;
+        }
+
+        .info-box li strong {
+            color: var(--text);
+            margin-right: 0.5rem;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background: rgba(212, 175, 55, 0.1);
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: var(--accent);
+            border-bottom: 2px solid var(--border);
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        tbody tr {
+            transition: background 0.2s ease;
+        }
+        
+        /* Full width card for accumulated hours */
+        .card.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        /* Status badge in accumulated hours table */
+        .status-badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-badge.activo {
+            background: rgba(72, 187, 120, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .status-badge.inactivo {
+            background: rgba(160, 160, 160, 0.2);
+            color: var(--text-muted);
+            border: 1px solid var(--text-muted);
+        }
+        
+        /* Hours highlight */
+        .hours-highlight {
+            font-weight: 600;
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+        
+        /* Active employees list under date */
+        .active-employees-list {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+        
+        .active-employees-title {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+        
+        .active-employees-title .count-badge {
+            background: var(--accent);
+            color: var(--background);
+            padding: 0.2rem 0.6rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+        
+        .employees-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            justify-content: center;
+        }
+        
+        .employee-chip {
+            background: rgba(72, 187, 120, 0.15);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 0.4rem 0.9rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.3s ease;
+        }
+        
+        .employee-chip:hover {
+            background: rgba(72, 187, 120, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(72, 187, 120, 0.3);
+        }
+        
+        .employee-chip .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        
+        .no-active-employees {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-style: italic;
+            padding: 0.8rem;
+        }
+
+        tbody tr:hover {
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-entrada {
+            background: rgba(72, 187, 120, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+
+        .badge-salida {
+            background: rgba(245, 101, 101, 0.2);
+            color: var(--error);
+            border: 1px solid var(--error);
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(0, 0, 0, 0.3);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 968px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            padding: 1rem;
+        }
+
+        .chart-description {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(15, 15, 30, 0.4);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-description p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            margin-top: 4rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+
+            .clock {
+                font-size: 3rem;
+            }
+
+            .card {
+                padding: 1.5rem;
+            }
+
+            .alert-container {
+                top: 1rem;
+                right: 1rem;
+                left: 1rem;
+                max-width: none;
+            }
+        }
+
+        .records-section {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1 class="logo">Laberinto de Borges</h1>
+            <p class="subtitle">Sistema de Control Horario</p>
+        </header>
+
+        <div id="alertContainer" class="alert-container"></div>
+
+        <div class="dashboard">
+            <!-- Reloj -->
+            <div class="card clock-section">
+                <div class="clock" id="clock">00:00:00</div>
+                <div class="date" id="date">Cargando...</div>
+                
+                <div class="active-employees-list">
+                    <div class="active-employees-title">
+                        <span>En Turno</span>
+                        <span class="count-badge" id="activeCount">0</span>
+                    </div>
+                    <div class="employees-grid" id="activeEmployeesGrid">
+                        <div class="no-active-employees">No hay empleados en turno</div>
+                    </div>
+                </div>
+                
+                <div class="status">
+                    <div class="status-dot inactive" id="statusDot"></div>
+                    <span class="status-text" id="statusText">Sin marcar</span>
+                </div>
+            </div>
+
+            <!-- Formulario de Registro -->
+            <div class="card">
+                <h2 class="card-title">Registrar Asistencia</h2>
+                
+                <form id="registroForm">
+                    <div class="form-group">
+                        <label for="empleado">Nombre del Empleado</label>
+                        <input 
+                            type="text" 
+                            id="empleado" 
+                            name="empleado" 
+                            placeholder="Ej: Juan Pérez"
+                            required
+                            autocomplete="off"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipo">Tipo de Registro</label>
+                        <select id="tipo" name="tipo" required>
+                            <option value="">Seleccione...</option>
+                            <option value="Entrada">Entrada</option>
+                            <option value="Salida">Salida</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="area">Área de Trabajo</label>
+                        <select id="area" name="area" required>
+                            <option value="">Seleccione...</option>
+                            <option value="Mozos">Mozos</option>
+                            <option value="Pulpería">Pulpería</option>
+                            <option value="Cocina">Cocina</option>
+                            <option value="Entrada">Entrada</option>
+                            <option value="Parque">Parque</option>
+                            <option value="Chocolates">Chocolates</option>
+                            <option value="Regionales">Regionales</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        Registrar Asistencia
+                    </button>
+                </form>
+
+                <div class="info-box" style="margin-top: 2rem;">
+                    <h3>Información</h3>
+                    <ul>
+                        <li><strong>📍</strong> Los datos se guardan automáticamente</li>
+                        <li><strong>⏰</strong> Horario sincronizado con el sistema</li>
+                        <li><strong>📊</strong> Consulte los reportes abajo</li>
+                    </ul>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <button class="btn btn-secondary" onclick="window.location.reload()">
+                        Limpiar Formulario
+                    </button>
+                </div>
+
+                <div style="margin-top: 1rem;">
+                    <button class="btn btn-primary" onclick="exportarAGoogleSheets()" id="exportBtn">
+                        📊 Exportar a Google Sheets
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficas -->
+        <div class="charts-grid">
+            <!-- Configuración de Google Sheets -->
+            <div class="card">
+                <h2 class="card-title">⚙️ Configuración Google Sheets</h2>
+                <div class="form-group">
+                    <label for="spreadsheetId">ID de Google Spreadsheet</label>
+                    <input 
+                        type="text" 
+                        id="spreadsheetId" 
+                        placeholder="Pega aquí el ID de tu hoja de cálculo"
+                        value=""
+                    >
+                    <small style="color: var(--text-muted); display: block; margin-top: 0.5rem;">
+                        Ejemplo: 1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms
+                    </small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="sheetName">Nombre de la Hoja</label>
+                    <input 
+                        type="text" 
+                        id="sheetName" 
+                        placeholder="Ej: Registros"
+                        value="Registros"
+                    >
+                </div>
+
+                <button class="btn btn-primary" onclick="guardarConfiguracion()">
+                    💾 Guardar Configuración
+                </button>
+
+                <div class="info-box" style="margin-top: 1.5rem;">
+                    <h3>📝 Instrucciones</h3>
+                    <ul style="font-size: 0.85rem; line-height: 1.8;">
+                        <li><strong>1.</strong> Crea una hoja de Google Sheets</li>
+                        <li><strong>2.</strong> Copia el ID de la URL (entre /d/ y /edit)</li>
+                        <li><strong>3.</strong> Pégalo arriba y guarda</li>
+                        <li><strong>4.</strong> Haz clic en "Exportar a Google Sheets"</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Gráfica de Horas Semanales -->
+            <div class="card">
+                <h2 class="card-title">Horas Semanales por Empleado</h2>
+                <div class="chart-container">
+                    <canvas id="horasSemanalesChart"></canvas>
+                </div>
+                <div class="chart-description">
+                    <p>Muestra las horas acumuladas por cada empleado durante la semana actual. El objetivo semanal estándar es de 40-45 horas.</p>
+                </div>
+            </div>
+
+            <!-- Gráfica de Tardanzas -->
+            <div class="card">
+                <h2 class="card-title">Nivel de Tardanzas</h2>
+                <div class="chart-container">
+                    <canvas id="tardanzasChart"></canvas>
+                </div>
+                <div class="chart-description">
+                    <p>Indica el número de llegadas tarde registradas por empleado. Se considera tardanza cualquier entrada después de la hora programada.</p>
+                    <div class="chart-legend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #48bb78;"></div>
+                            <span>Puntual (0-2)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ed8936;"></div>
+                            <span>Moderado (3-5)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #f56565;"></div>
+                            <span>Alto (6+)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Horas Acumuladas por Empleado -->
+        <div class="dashboard">
+            <div class="card full-width">
+                <h2 class="card-title">⏱️ Horas Acumuladas por Empleado</h2>
+                
+                <div class="table-container">
+                    <table id="horasAcumuladasTable">
+                        <thead>
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Área</th>
+                                <th>Horas Hoy</th>
+                                <th>Horas Esta Semana</th>
+                                <th>Total Registros</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="horasAcumuladasBody">
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                    No hay datos para mostrar
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registros Recientes -->
+        <div class="dashboard">
+            <div class="card records-section">
+                <h2 class="card-title">Registros de Hoy</h2>
+                
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Empleado</th>
+                                <th>Tipo</th>
+                                <th>Área</th>
+                                <th>Hora</th>
+                                <th>Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recordsTable">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                    No hay registros para mostrar
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 Laberinto de Borges - San Rafael, Mendoza</p>
+            <p style="margin-top: 0.5rem; font-size: 0.85rem;">
+                "El tiempo es la sustancia de que estoy hecho" - Jorge Luis Borges
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // ⚠️ IMPORTANTE: REEMPLAZAR CON LA URL DE TU GOOGLE APPS SCRIPT
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycby0Bgd6HejRVaw0UPdlh-_eRCQQkYWrH3P-2vTv_GsrU_sy-Ka1zjh4XjZyyZQo3IzWSw/exec';
+
+        // ==================== GRÁFICAS ====================
+        
+        // Configuración común para los gráficos
+        const chartCommonConfig = {
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e8e8e8',
+                        font: {
+                            family: 'Montserrat',
+                            size: 12
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    ticks: {
+                        color: '#a0a0a0',
+                        font: {
+                            family: 'Montserrat'
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(212, 175, 55, 0.1)'
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: '#a0a0a0',
+                        font: {
+                            family: 'Montserrat'
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(212, 175, 55, 0.1)'
+                    }
+                }
+            }
+        };
+
+        // Datos de ejemplo para horas semanales
+        function getHorasSemanalesData() {
+            // En producción, estos datos vendrían de tu base de datos/Google Sheets
+            const storedData = localStorage.getItem('horasSemanales');
+            if (storedData) {
+                return JSON.parse(storedData);
+            }
+            
+            // Datos de ejemplo
+            return {
+                empleados: ['Ana García', 'Carlos Ruiz', 'María López', 'Juan Pérez', 'Laura Torres'],
+                horas: [42, 38, 45, 35, 40]
+            };
+        }
+
+        // Datos de ejemplo para tardanzas
+        function getTardanzasData() {
+            const storedData = localStorage.getItem('tardanzas');
+            if (storedData) {
+                return JSON.parse(storedData);
+            }
+            
+            // Datos de ejemplo
+            return {
+                empleados: ['Ana García', 'Carlos Ruiz', 'María López', 'Juan Pérez', 'Laura Torres'],
+                tardanzas: [1, 5, 2, 8, 0]
+            };
+        }
+
+        // Función para determinar el color según el nivel de tardanza
+        function getTardanzaColor(tardanzas) {
+            if (tardanzas <= 2) return '#48bb78'; // Verde - Puntual
+            if (tardanzas <= 5) return '#ed8936'; // Naranja - Moderado
+            return '#f56565'; // Rojo - Alto
+        }
+
+        // Crear gráfica de horas semanales
+        function createHorasSemanalesChart() {
+            const ctx = document.getElementById('horasSemanalesChart').getContext('2d');
+            const data = getHorasSemanalesData();
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.empleados,
+                    datasets: [{
+                        label: 'Horas Trabajadas',
+                        data: data.horas,
+                        backgroundColor: 'rgba(212, 175, 55, 0.6)',
+                        borderColor: 'rgba(212, 175, 55, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        hoverBackgroundColor: 'rgba(212, 175, 55, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...chartCommonConfig,
+                    plugins: {
+                        ...chartCommonConfig.plugins,
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 33, 62, 0.95)',
+                            titleColor: '#d4af37',
+                            bodyColor: '#e8e8e8',
+                            borderColor: '#d4af37',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.parsed.y} horas`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ...chartCommonConfig.scales.y,
+                            beginAtZero: true,
+                            max: 50,
+                            ticks: {
+                                ...chartCommonConfig.scales.y.ticks,
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            }
+                        },
+                        x: chartCommonConfig.scales.x
+                    }
+                }
+            });
+        }
+
+        // Crear gráfica de tardanzas
+        function createTardanzasChart() {
+            const ctx = document.getElementById('tardanzasChart').getContext('2d');
+            const data = getTardanzasData();
+            
+            // Generar colores según el nivel de tardanza
+            const backgroundColors = data.tardanzas.map(t => getTardanzaColor(t) + '99');
+            const borderColors = data.tardanzas.map(t => getTardanzaColor(t));
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.empleados,
+                    datasets: [{
+                        label: 'Tardanzas',
+                        data: data.tardanzas,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Gráfica horizontal
+                    ...chartCommonConfig,
+                    plugins: {
+                        ...chartCommonConfig.plugins,
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 33, 62, 0.95)',
+                            titleColor: '#d4af37',
+                            bodyColor: '#e8e8e8',
+                            borderColor: '#d4af37',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const tardanzas = context.parsed.x;
+                                    let nivel = 'Puntual';
+                                    if (tardanzas > 5) nivel = 'Alto';
+                                    else if (tardanzas > 2) nivel = 'Moderado';
+                                    return `${tardanzas} tardanzas - Nivel: ${nivel}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ...chartCommonConfig.scales.x,
+                            beginAtZero: true,
+                            ticks: {
+                                ...chartCommonConfig.scales.x.ticks,
+                                stepSize: 1
+                            }
+                        },
+                        y: chartCommonConfig.scales.y
+                    }
+                }
+            });
+        }
+
+        // Función para actualizar datos de horas semanales (se llama al registrar entrada/salida)
+        function updateHorasSemanales(empleado, horas) {
+            const data = getHorasSemanalesData();
+            const index = data.empleados.indexOf(empleado);
+            
+            if (index >= 0) {
+                data.horas[index] += horas;
+            } else {
+                data.empleados.push(empleado);
+                data.horas.push(horas);
+            }
+            
+            localStorage.setItem('horasSemanales', JSON.stringify(data));
+        }
+
+        // Función para actualizar tardanzas
+        function updateTardanzas(empleado, esTarde) {
+            if (!esTarde) return;
+            
+            const data = getTardanzasData();
+            const index = data.empleados.indexOf(empleado);
+            
+            if (index >= 0) {
+                data.tardanzas[index]++;
+            } else {
+                data.empleados.push(empleado);
+                data.tardanzas.push(1);
+            }
+            
+            localStorage.setItem('tardanzas', JSON.stringify(data));
+        }
+
+        // Nota: Los gráficos se inicializan en la función actualizarDashboard()
+        // que se ejecuta automáticamente al cargar y cada 5 segundos
+
+        // ==================== RELOJ Y ESTADO ====================
+
+        // Reloj en tiempo real
+        function updateClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds}`;
+
+            const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            
+            const dayName = days[now.getDay()];
+            const day = now.getDate();
+            const month = months[now.getMonth()];
+            const year = now.getFullYear();
+            
+            document.getElementById('date').textContent = `${dayName}, ${day} de ${month} de ${year}`;
+        }
+
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Verificar estado del empleado
+        function updateStatus() {
+            const empleado = localStorage.getItem('currentEmployee');
+            const tipo = localStorage.getItem('lastCheckType');
+            
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            if (empleado && tipo === 'Entrada') {
+                statusDot.classList.add('active');
+                statusDot.classList.remove('inactive');
+                statusText.textContent = `${empleado} - En turno`;
+                statusText.style.color = 'var(--success)';
+            } else {
+                statusDot.classList.add('inactive');
+                statusDot.classList.remove('active');
+                statusText.textContent = 'Sin marcar';
+                statusText.style.color = 'var(--text-muted)';
+            }
+        }
+        
+        // ==================== EMPLEADOS ACTIVOS ====================
+        
+        // Función para actualizar la lista de empleados activos
+        function updateActiveEmployees() {
+            const records = JSON.parse(localStorage.getItem('todayRecords') || '[]');
+            const activeEmployeesGrid = document.getElementById('activeEmployeesGrid');
+            const activeCount = document.getElementById('activeCount');
+            
+            // Agrupar registros por empleado y obtener el último estado
+            const empleadosMap = {};
+            
+            records.forEach(record => {
+                const empleado = record.empleado;
+                const timestamp = new Date(record.fecha.split('/').reverse().join('-') + ' ' + record.hora).getTime();
+                
+                if (!empleadosMap[empleado] || timestamp > empleadosMap[empleado].timestamp) {
+                    empleadosMap[empleado] = {
+                        nombre: empleado,
+                        area: record.area,
+                        tipo: record.tipo,
+                        timestamp: timestamp
+                    };
+                }
+            });
+            
+            // Filtrar solo los que tienen entrada como último registro
+            const empleadosActivos = Object.values(empleadosMap).filter(emp => 
+                emp.tipo === 'Entrada'
+            );
+            
+            // Actualizar contador
+            activeCount.textContent = empleadosActivos.length;
+            
+            // Actualizar la cuadrícula
+            if (empleadosActivos.length === 0) {
+                activeEmployeesGrid.innerHTML = '<div class="no-active-employees">No hay empleados en turno</div>';
+            } else {
+                activeEmployeesGrid.innerHTML = empleadosActivos.map(emp => `
+                    <div class="employee-chip" title="${emp.area}">
+                        <span class="dot"></span>
+                        ${emp.nombre}
+                    </div>
+                `).join('');
+            }
+        }
+
+        updateStatus();
+
+        // ==================== ALERTAS ====================
+
+        // Mostrar alerta
+        function showAlert(message, type) {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type} show">
+                    ${message}
+                </div>
+            `;
+
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // ==================== REGISTROS ====================
+
+        // Cargar registros de hoy
+        function loadTodayRecords() {
+            const records = JSON.parse(localStorage.getItem('todayRecords') || '[]');
+            const tbody = document.getElementById('recordsTable');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                            No hay registros para mostrar
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = records.map(record => `
+                <tr>
+                    <td>${record.empleado}</td>
+                    <td><span class="badge badge-${record.tipo.toLowerCase()}">${record.tipo}</span></td>
+                    <td>${record.area}</td>
+                    <td>${record.hora}</td>
+                    <td>${record.fecha}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // ==================== HORAS ACUMULADAS ====================
+        
+        // Función para calcular horas trabajadas entre entrada y salida
+        function calcularHoras(horaEntrada, horaSalida) {
+            const [hoursE, minutesE] = horaEntrada.split(':').map(Number);
+            const [hoursS, minutesS] = horaSalida.split(':').map(Number);
+            
+            const entradaEnMinutos = hoursE * 60 + minutesE;
+            const salidaEnMinutos = hoursS * 60 + minutesS;
+            
+            let diferenciaMinutos = salidaEnMinutos - entradaEnMinutos;
+            
+            // Si la salida es al día siguiente (ej: turno nocturno)
+            if (diferenciaMinutos < 0) {
+                diferenciaMinutos += 24 * 60;
+            }
+            
+            return diferenciaMinutos / 60; // Retornar en horas
+        }
+        
+        // Función para obtener la fecha de inicio de la semana (lunes)
+        function getStartOfWeek(date) {
+            const d = new Date(date);
+            const day = d.getDay();
+            const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Ajustar para que lunes sea el inicio
+            return new Date(d.setDate(diff));
+        }
+        
+        // Función para calcular y mostrar horas acumuladas
+        function calcularHorasAcumuladas() {
+            const records = JSON.parse(localStorage.getItem('todayRecords') || '[]');
+            const tbody = document.getElementById('horasAcumuladasBody');
+            
+            if (records.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                            No hay datos para mostrar
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Agrupar registros por empleado
+            const empleadosMap = {};
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            const inicioSemana = getStartOfWeek(new Date());
+            
+            records.forEach(record => {
+                const empleado = record.empleado;
+                const fechaRegistro = new Date(record.fecha.split('/').reverse().join('-'));
+                
+                if (!empleadosMap[empleado]) {
+                    empleadosMap[empleado] = {
+                        nombre: empleado,
+                        area: record.area,
+                        registrosHoy: [],
+                        registrosSemana: [],
+                        totalRegistros: 0
+                    };
+                }
+                
+                empleadosMap[empleado].totalRegistros++;
+                
+                // Si es de hoy
+                if (fechaRegistro.getTime() === hoy.getTime()) {
+                    empleadosMap[empleado].registrosHoy.push(record);
+                }
+                
+                // Si es de esta semana
+                if (fechaRegistro >= inicioSemana) {
+                    empleadosMap[empleado].registrosSemana.push(record);
+                }
+            });
+            
+            // Calcular horas para cada empleado
+            const empleadosData = Object.values(empleadosMap).map(emp => {
+                // Calcular horas de hoy
+                let horasHoy = 0;
+                const registrosHoyOrdenados = emp.registrosHoy.sort((a, b) => {
+                    return a.hora.localeCompare(b.hora);
+                });
+                
+                for (let i = 0; i < registrosHoyOrdenados.length - 1; i += 2) {
+                    if (registrosHoyOrdenados[i].tipo === 'Entrada' && 
+                        registrosHoyOrdenados[i + 1] && 
+                        registrosHoyOrdenados[i + 1].tipo === 'Salida') {
+                        horasHoy += calcularHoras(
+                            registrosHoyOrdenados[i].hora,
+                            registrosHoyOrdenados[i + 1].hora
+                        );
+                    }
+                }
+                
+                // Calcular horas de la semana
+                let horasSemana = 0;
+                const registrosSemanaOrdenados = emp.registrosSemana.sort((a, b) => {
+                    const fechaA = new Date(a.fecha.split('/').reverse().join('-') + ' ' + a.hora);
+                    const fechaB = new Date(b.fecha.split('/').reverse().join('-') + ' ' + b.hora);
+                    return fechaA - fechaB;
+                });
+                
+                for (let i = 0; i < registrosSemanaOrdenados.length - 1; i += 2) {
+                    if (registrosSemanaOrdenados[i].tipo === 'Entrada' && 
+                        registrosSemanaOrdenados[i + 1] && 
+                        registrosSemanaOrdenados[i + 1].tipo === 'Salida') {
+                        horasSemana += calcularHoras(
+                            registrosSemanaOrdenados[i].hora,
+                            registrosSemanaOrdenados[i + 1].hora
+                        );
+                    }
+                }
+                
+                // Determinar estado actual (último registro)
+                const ultimoRegistro = emp.registrosSemana[emp.registrosSemana.length - 1];
+                const estado = ultimoRegistro && ultimoRegistro.tipo === 'Entrada' ? 'activo' : 'inactivo';
+                
+                return {
+                    nombre: emp.nombre,
+                    area: emp.area,
+                    horasHoy: horasHoy,
+                    horasSemana: horasSemana,
+                    totalRegistros: emp.totalRegistros,
+                    estado: estado
+                };
+            });
+            
+            // Ordenar por horas semanales (descendente)
+            empleadosData.sort((a, b) => b.horasSemana - a.horasSemana);
+            
+            // Generar HTML de la tabla
+            tbody.innerHTML = empleadosData.map(emp => `
+                <tr>
+                    <td><strong style="color: var(--text);">${emp.nombre}</strong></td>
+                    <td>${emp.area}</td>
+                    <td><span class="hours-highlight">${emp.horasHoy.toFixed(2)}h</span></td>
+                    <td><span class="hours-highlight">${emp.horasSemana.toFixed(2)}h</span></td>
+                    <td>${emp.totalRegistros}</td>
+                    <td>
+                        <span class="status-badge ${emp.estado}">
+                            ${emp.estado === 'activo' ? '🟢 Activo' : '⚪ Inactivo'}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        loadTodayRecords();
+
+        // ==================== GOOGLE SHEETS ====================
+
+        // Enviar datos a Google Sheets
+        async function sendToGoogleSheets(data) {
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                return true;
+            } catch (error) {
+                console.error('Error al enviar a Google Sheets:', error);
+                throw error;
+            }
+        }
+
+        // ==================== FORMULARIO ====================
+
+        // Función para verificar si es una llegada tarde (ejemplo: después de las 9:00 AM)
+        function esTardanza(hora) {
+            const [hours, minutes] = hora.split(':').map(Number);
+            const horarioEntrada = 9; // 9:00 AM
+            return hours > horarioEntrada || (hours === horarioEntrada && minutes > 0);
+        }
+
+        // Manejo del formulario
+        document.getElementById('registroForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<span class="spinner"></span> Registrando...';
+            submitBtn.disabled = true;
+
+            const now = new Date();
+            const empleado = document.getElementById('empleado').value.trim();
+            const tipo = document.getElementById('tipo').value;
+            const area = document.getElementById('area').value;
+            
+            const hora = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const fecha = now.toLocaleDateString('es-AR');
+            const diaSemana = now.toLocaleDateString('es-AR', { weekday: 'long' });
+            const timestamp = now.toISOString();
+
+            const data = {
+                empleado,
+                tipo,
+                area,
+                hora,
+                fecha,
+                diaSemana,
+                timestamp
+            };
+
+            try {
+                // Enviar a Google Sheets
+                await sendToGoogleSheets(data);
+
+                // Guardar en localStorage
+                localStorage.setItem('currentEmployee', empleado);
+                localStorage.setItem('lastCheckType', tipo);
+
+                // Guardar registro de hoy
+                const todayRecords = JSON.parse(localStorage.getItem('todayRecords') || '[]');
+                todayRecords.unshift(data);
+                if (todayRecords.length > 10) todayRecords.pop();
+                localStorage.setItem('todayRecords', JSON.stringify(todayRecords));
+
+                // Actualizar datos de gráficas
+                if (tipo === 'Entrada') {
+                    // Verificar si es tardanza
+                    const tarde = esTardanza(hora);
+                    updateTardanzas(empleado, tarde);
+                    
+                    // Guardar hora de entrada para calcular horas después
+                    localStorage.setItem(`entrada_${empleado}`, timestamp);
+                } else if (tipo === 'Salida') {
+                    // Calcular horas trabajadas
+                    const entradaTimestamp = localStorage.getItem(`entrada_${empleado}`);
+                    if (entradaTimestamp) {
+                        const entrada = new Date(entradaTimestamp);
+                        const salida = now;
+                        const horasTrabajadas = (salida - entrada) / (1000 * 60 * 60); // Convertir a horas
+                        updateHorasSemanales(empleado, horasTrabajadas);
+                        localStorage.removeItem(`entrada_${empleado}`);
+                        
+                        // Recargar gráficas
+                        window.location.reload(); // Forma simple, o podrías actualizar solo las gráficas
+                    }
+                }
+
+                // Actualizar UI
+                updateStatus();
+                loadTodayRecords();
+                calcularHorasAcumuladas(); // Actualizar tabla de horas acumuladas
+                updateActiveEmployees(); // Actualizar lista de empleados en turno
+                showAlert(`✓ Registro exitoso: ${tipo} de ${empleado} a las ${hora}`, 'success');
+                
+                // Limpiar formulario
+                document.getElementById('registroForm').reset();
+
+            } catch (error) {
+                showAlert('⚠ Error al registrar. Por favor, intente nuevamente.', 'error');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // ==================== LIMPIEZA DE DATOS ====================
+
+        // Limpiar registros antiguos al inicio de cada día
+        function clearOldRecords() {
+            const lastClear = localStorage.getItem('lastClear');
+            const today = new Date().toLocaleDateString('es-AR');
+            
+            if (lastClear !== today) {
+                localStorage.setItem('todayRecords', '[]');
+                localStorage.setItem('lastClear', today);
+            }
+        }
+
+        clearOldRecords();
+
+        // Limpiar datos semanales cada lunes
+        function clearWeeklyData() {
+            const lastWeeklyClear = localStorage.getItem('lastWeeklyClear');
+            const now = new Date();
+            const currentWeek = `${now.getFullYear()}-W${getWeekNumber(now)}`;
+            
+            if (lastWeeklyClear !== currentWeek && now.getDay() === 1) { // Lunes
+                localStorage.setItem('horasSemanales', JSON.stringify({
+                    empleados: [],
+                    horas: []
+                }));
+                localStorage.setItem('tardanzas', JSON.stringify({
+                    empleados: [],
+                    tardanzas: []
+                }));
+                localStorage.setItem('lastWeeklyClear', currentWeek);
+                window.location.reload();
+            }
+        }
+
+        // Función auxiliar para obtener el número de semana
+        function getWeekNumber(d) {
+            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return weekNo;
+        }
+
+        clearWeeklyData();
+
+        // ==================== AUTO-ACTUALIZACIÓN ====================
+        
+        // Variables para almacenar las instancias de los gráficos
+        let horasSemanalesChartInstance = null;
+        let tardanzasChartInstance = null;
+        
+        // Función para actualizar gráfico de horas semanales
+        function updateWeeklyChart() {
+            const ctx = document.getElementById('horasSemanalesChart');
+            if (!ctx) return;
+            
+            // Destruir gráfico anterior si existe
+            if (horasSemanalesChartInstance) {
+                horasSemanalesChartInstance.destroy();
+            }
+            
+            const data = getHorasSemanalesData();
+            
+            horasSemanalesChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.empleados,
+                    datasets: [{
+                        label: 'Horas Trabajadas',
+                        data: data.horas,
+                        backgroundColor: 'rgba(212, 175, 55, 0.6)',
+                        borderColor: 'rgba(212, 175, 55, 1)',
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        hoverBackgroundColor: 'rgba(212, 175, 55, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...chartCommonConfig,
+                    plugins: {
+                        ...chartCommonConfig.plugins,
+                        tooltip: {
+                            backgroundColor: 'rgba(18, 18, 28, 0.95)',
+                            titleColor: '#d4af37',
+                            bodyColor: '#f0f0f0',
+                            borderColor: '#d4af37',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.parsed.y} horas`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ...chartCommonConfig.scales.y,
+                            beginAtZero: true,
+                            max: 50,
+                            ticks: {
+                                ...chartCommonConfig.scales.y.ticks,
+                                callback: function(value) {
+                                    return value + 'h';
+                                }
+                            }
+                        },
+                        x: chartCommonConfig.scales.x
+                    }
+                }
+            });
+        }
+        
+        // Función para actualizar gráfico de tardanzas
+        function updateLateArrivalsChart() {
+            const ctx = document.getElementById('tardanzasChart');
+            if (!ctx) return;
+            
+            // Destruir gráfico anterior si existe
+            if (tardanzasChartInstance) {
+                tardanzasChartInstance.destroy();
+            }
+            
+            const data = getTardanzasData();
+            
+            // Generar colores según el nivel de tardanza
+            const backgroundColors = data.tardanzas.map(t => getTardanzaColor(t) + '99');
+            const borderColors = data.tardanzas.map(t => getTardanzaColor(t));
+            
+            tardanzasChartInstance = new Chart(ctx.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: data.empleados,
+                    datasets: [{
+                        label: 'Tardanzas',
+                        data: data.tardanzas,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y',
+                    ...chartCommonConfig,
+                    plugins: {
+                        ...chartCommonConfig.plugins,
+                        tooltip: {
+                            backgroundColor: 'rgba(18, 18, 28, 0.95)',
+                            titleColor: '#d4af37',
+                            bodyColor: '#f0f0f0',
+                            borderColor: '#d4af37',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                label: function(context) {
+                                    const tardanzas = context.parsed.x;
+                                    let nivel = 'Puntual';
+                                    if (tardanzas > 5) nivel = 'Alto';
+                                    else if (tardanzas > 2) nivel = 'Moderado';
+                                    return `${tardanzas} tardanzas - Nivel: ${nivel}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ...chartCommonConfig.scales.x,
+                            beginAtZero: true,
+                            ticks: {
+                                ...chartCommonConfig.scales.x.ticks,
+                                stepSize: 1
+                            }
+                        },
+                        y: chartCommonConfig.scales.y
+                    }
+                }
+            });
+        }
+        
+        // Función para actualizar todos los gráficos y datos
+        function actualizarDashboard() {
+            // Actualizar tabla de registros
+            loadTodayRecords();
+            
+            // Actualizar tabla de horas acumuladas
+            calcularHorasAcumuladas();
+            
+            // Actualizar lista de empleados activos
+            updateActiveEmployees();
+            
+            // Actualizar gráficos
+            updateWeeklyChart();
+            updateLateArrivalsChart();
+            
+            // Actualizar estado
+            updateStatus();
+            
+            // Actualizar último refresh
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('es-AR', { 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit' 
+            });
+            
+            // Agregar indicador visual de última actualización si no existe
+            let refreshIndicator = document.getElementById('refreshIndicator');
+            if (!refreshIndicator) {
+                refreshIndicator = document.createElement('div');
+                refreshIndicator.id = 'refreshIndicator';
+                refreshIndicator.style.cssText = `
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    background: var(--card-bg);
+                    backdrop-filter: blur(20px);
+                    border: 1px solid var(--border);
+                    border-radius: 8px;
+                    padding: 0.8rem 1.2rem;
+                    color: var(--text-muted);
+                    font-size: 0.85rem;
+                    z-index: 1000;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    box-shadow: 0 4px 12px var(--shadow-color);
+                `;
+                
+                // Agregar animación de pulso al CSS si no existe
+                if (!document.getElementById('pulseAnimation')) {
+                    const style = document.createElement('style');
+                    style.id = 'pulseAnimation';
+                    style.textContent = `
+                        @keyframes pulse {
+                            0%, 100% { opacity: 1; transform: scale(1); }
+                            50% { opacity: 0.6; transform: scale(0.95); }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+                
+                document.body.appendChild(refreshIndicator);
+            }
+            
+            refreshIndicator.innerHTML = `
+                <span style="width: 8px; height: 8px; background: var(--success); border-radius: 50%; display: inline-block; animation: pulse 2s infinite;"></span>
+                Última actualización: ${timeString}
+            `;
+        }
+        
+        // Actualizar al cargar la página
+        actualizarDashboard();
+        
+        // Actualizar cada 5 segundos
+        setInterval(actualizarDashboard, 5000);
+        
+        console.log('✓ Auto-actualización activada: cada 5 segundos');
+
+        // ==================== EXPORTACIÓN A GOOGLE SHEETS ====================
+
+        // Guardar configuración de Google Sheets
+        function guardarConfiguracion() {
+            const spreadsheetId = document.getElementById('spreadsheetId').value.trim();
+            const sheetName = document.getElementById('sheetName').value.trim();
+
+            if (!spreadsheetId) {
+                showAlert('⚠ Por favor, ingresa el ID de la hoja de cálculo', 'error');
+                return;
+            }
+
+            if (!sheetName) {
+                showAlert('⚠ Por favor, ingresa el nombre de la hoja', 'error');
+                return;
+            }
+
+            localStorage.setItem('googleSheetId', spreadsheetId);
+            localStorage.setItem('googleSheetName', sheetName);
+
+            showAlert('✓ Configuración guardada correctamente', 'success');
+        }
+
+        // Cargar configuración guardada
+        function cargarConfiguracion() {
+            const spreadsheetId = localStorage.getItem('googleSheetId') || '';
+            const sheetName = localStorage.getItem('googleSheetName') || 'Registros';
+
+            document.getElementById('spreadsheetId').value = spreadsheetId;
+            document.getElementById('sheetName').value = sheetName;
+        }
+
+        cargarConfiguracion();
+
+        // Función para exportar todos los datos a Google Sheets
+        async function exportarAGoogleSheets() {
+            const spreadsheetId = localStorage.getItem('googleSheetId');
+            const sheetName = localStorage.getItem('googleSheetName') || 'Registros';
+
+            if (!spreadsheetId) {
+                showAlert('⚠ Primero configura tu Google Sheet en la sección de Configuración', 'error');
+                return;
+            }
+
+            const exportBtn = document.getElementById('exportBtn');
+            const originalText = exportBtn.innerHTML;
+            exportBtn.innerHTML = '<span class="spinner"></span> Exportando...';
+            exportBtn.disabled = true;
+
+            try {
+                // Recopilar todos los datos
+                const todayRecords = JSON.parse(localStorage.getItem('todayRecords') || '[]');
+                const horasSemanales = getHorasSemanalesData();
+                const tardanzas = getTardanzasData();
+
+                // Preparar datos para exportar
+                const exportData = {
+                    spreadsheetId: spreadsheetId,
+                    sheetName: sheetName,
+                    registros: todayRecords,
+                    horasSemanales: {
+                        empleados: horasSemanales.empleados,
+                        horas: horasSemanales.horas
+                    },
+                    tardanzas: {
+                        empleados: tardanzas.empleados,
+                        cantidad: tardanzas.tardanzas
+                    },
+                    fechaExportacion: new Date().toLocaleString('es-AR')
+                };
+
+                // Crear CSV con los datos
+                const csvContent = generarCSV(exportData);
+                
+                // Descargar CSV
+                descargarCSV(csvContent, `laberinto-borges-${new Date().toISOString().split('T')[0]}.csv`);
+
+                // Mostrar instrucciones para importar a Google Sheets
+                mostrarInstruccionesImportacion();
+
+                showAlert('✓ Archivo CSV generado. Ahora impórtalo a Google Sheets', 'success');
+
+            } catch (error) {
+                console.error('Error al exportar:', error);
+                showAlert('⚠ Error al generar el archivo. Intenta nuevamente.', 'error');
+            } finally {
+                exportBtn.innerHTML = originalText;
+                exportBtn.disabled = false;
+            }
+        }
+
+        // Generar contenido CSV
+        function generarCSV(data) {
+            let csv = '';
+            
+            // Sección 1: Registros de Hoy
+            csv += 'REGISTROS DE HOY\n';
+            csv += 'Empleado,Tipo,Área,Hora,Fecha,Día Semana\n';
+            data.registros.forEach(record => {
+                csv += `${record.empleado},${record.tipo},${record.area},${record.hora},${record.fecha},${record.diaSemana}\n`;
+            });
+            
+            csv += '\n\n';
+            
+            // Sección 2: Horas Semanales
+            csv += 'HORAS SEMANALES POR EMPLEADO\n';
+            csv += 'Empleado,Horas Trabajadas\n';
+            data.horasSemanales.empleados.forEach((empleado, index) => {
+                csv += `${empleado},${data.horasSemanales.horas[index].toFixed(2)}\n`;
+            });
+            
+            csv += '\n\n';
+            
+            // Sección 3: Tardanzas
+            csv += 'TARDANZAS\n';
+            csv += 'Empleado,Cantidad de Tardanzas,Nivel\n';
+            data.tardanzas.empleados.forEach((empleado, index) => {
+                const cantidad = data.tardanzas.cantidad[index];
+                let nivel = 'Puntual';
+                if (cantidad > 5) nivel = 'Alto';
+                else if (cantidad > 2) nivel = 'Moderado';
+                csv += `${empleado},${cantidad},${nivel}\n`;
+            });
+            
+            csv += `\n\nFecha de Exportación: ${data.fechaExportacion}\n`;
+            csv += 'Sistema de Control Horario - Laberinto de Borges\n';
+            
+            return csv;
+        }
+
+        // Descargar archivo CSV
+        function descargarCSV(content, filename) {
+            const blob = new Blob(['\ufeff' + content], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            
+            if (link.download !== undefined) {
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', filename);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        }
+
+        // Mostrar modal con instrucciones
+        function mostrarInstruccionesImportacion() {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 2000;
+                padding: 2rem;
+            `;
+            
+            modal.innerHTML = `
+                <div style="
+                    background: var(--card-bg);
+                    backdrop-filter: blur(10px);
+                    border: 1px solid var(--border);
+                    border-radius: 16px;
+                    padding: 2.5rem;
+                    max-width: 600px;
+                    width: 100%;
+                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+                ">
+                    <h2 style="
+                        font-family: 'Cormorant Garamond', serif;
+                        font-size: 2rem;
+                        color: var(--accent);
+                        margin-bottom: 1.5rem;
+                    ">📊 Cómo importar a Google Sheets</h2>
+                    
+                    <div style="color: var(--text); line-height: 1.8;">
+                        <ol style="padding-left: 1.5rem;">
+                            <li style="margin-bottom: 1rem;">
+                                <strong style="color: var(--accent);">Abre tu Google Sheets</strong><br>
+                                Ve a <a href="https://sheets.google.com" target="_blank" style="color: var(--accent-light);">sheets.google.com</a>
+                            </li>
+                            <li style="margin-bottom: 1rem;">
+                                <strong style="color: var(--accent);">Importa el archivo</strong><br>
+                                Archivo → Importar → Subir → Selecciona el CSV descargado
+                            </li>
+                            <li style="margin-bottom: 1rem;">
+                                <strong style="color: var(--accent);">Configura la importación</strong><br>
+                                • Ubicación de importación: "Insertar hojas nuevas"<br>
+                                • Tipo de separador: "Coma"
+                            </li>
+                            <li>
+                                <strong style="color: var(--accent);">¡Listo!</strong><br>
+                                Tus datos estarán en Google Sheets
+                            </li>
+                        </ol>
+                    </div>
+                    
+                    <button 
+                        onclick="this.parentElement.parentElement.remove()" 
+                        class="btn btn-primary" 
+                        style="margin-top: 2rem; width: 100%;"
+                    >
+                        Entendido
+                    </button>
+                </div>
+            `;
+            
+            // Cerrar al hacer clic fuera del modal
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+            
+            document.body.appendChild(modal);
+        }
+    </script>
+</body>
+</html>
